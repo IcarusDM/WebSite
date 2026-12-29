@@ -1,0 +1,51 @@
+name: Set up project docs
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "Preview missing files without committing"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/site-docs.yml"
+      - "scripts/site-docs/**"
+      - "content/site.md"
+      - "src/feed.js"
+permissions:
+  contents: read
+concurrency:
+  group: icarus-project-docs
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main' && github.repository == 'IcarusDM/WebSite'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Scan public projects and create missing files
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ICARUS_DOCS_TOKEN: ${{ secrets.ICARUS_DOCS_TOKEN }}
+          PREVIEW: ${{ github.event_name == 'push' || inputs.preview }}
+        run: |
+          if [[ "$PREVIEW" == true || -z "$ICARUS_DOCS_TOKEN" ]]; then
+            echo "Read-only preview" >> "$GITHUB_STEP_SUMMARY"
+            node scripts/site-docs/sync.js | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Automatic documentation setup" >> "$GITHUB_STEP_SUMMARY"
+            node scripts/site-docs/sync.js --apply | tee -a "$GITHUB_STEP_SUMMARY"
+          fi

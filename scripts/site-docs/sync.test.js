@@ -1,0 +1,150 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parse } from "yaml";
+import { plan } from "./plan.js";
+import { eligible, onboard } from "./sync.js";
+import {
+  API,
+  RAW,
+  MANIFEST,
+  loadProjects,
+  publicProjects,
+} from "../../src/feed.js";
+
+const repo = {
+  id: 1,
+  name: "Light",
+  full_name: "Org/Light",
+  owner: { login: "Org" },
+  default_branch: "release/stable",
+  description: "A desk lamp controller.",
+  visibility: "public",
+  private: false,
+};
+const tree = (...names) => ({
+  truncated: false,
+  tree: names.map((path) => ({ path, mode: "100644", type: "blob" })),
+});
+
+test("new scaffold is discoverable, linked, and stable on the second scan", async () => {
+  const files = plan(repo, tree("README.md"));
+  const settings = parse(files[MANIFEST]);
+  assert.equal(settings.title, repo.name);
+  for (const file of ["AGENTS.md", "CLAUDE.md"])
+    assert.match(files[file], /docs\/site\/AGENTS.md/);
+  assert.match(files["docs/site/AGENTS.md"], /icarus.yml/);
+  assert.equal(settings.pages[1].file, "README.md");
+  const next = tree("README.md", ...Object.keys(files));
+  assert.deepEqual(plan(repo, next, files[MANIFEST]), {});
+  const [project] = await loadProjects(
+    async (url) => {
+      if (url.startsWith(API)) return Response.json([repo]);
+      const file = url.slice(
+        (RAW + repo.full_name + "/" + repo.default_branch + "/").length,
+      );
+      return new Response(files[file] || "Readme text");
+    },
+    { org: "Org" },
+  );
+  assert.match(project.pages[0].body, /desk lamp controller/);
+  assert.deepEqual(
+    project.pages.map((p) => p.file),
+    ["docs/site/overview.md", "README.md"],
+  );
+  assert.ok(!project.pages.some((p) => p.file.endsWith("AGENTS.md")));
+});
+
+test("preserve custom agents, manifests, pages and deliberate opt-outs", () => {
+  const current = tree(
+    MANIFEST,
+    "docs/site/README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+  );
+  const custom = "pages: [{title: Guide, file: docs/start.md}]";
+  assert.deepEqual(Object.keys(plan(repo, current, custom)), [
+    "docs/site/AGENTS.md",
+  ]);
+  assert.deepEqual(plan(repo, current, "hidden: true"), {});
+  assert.deepEqual(plan(repo, tree(".no-icarus-docs")), {});
+  assert.throws(() => plan(repo, current, "bad: ["));
+  assert.throws(() => plan(repo, { truncated: true, tree: [] }));
+  assert.throws(() => plan(repo, tree("docs")));
+  assert.throws(() => plan(repo, tree("DOCS/site/icarus.yml")));
+  const partial = plan(
+    repo,
+    current,
+    "pages: [{title: Help, file: docs/site/overview.md}]",
+  );
+  assert.ok(partial["docs/site/overview.md"]);
+  assert.ok(!partial[MANIFEST]);
+});
+
+test("only the organization's public originals are eligible", () => {
+  assert.ok(eligible(repo, "Org"));
+  for (const patch of [
+    { private: true },
+    { visibility: "internal" },
+    { fork: true },
+    { archived: true },
+    { disabled: true },
+    { owner: { login: "Other" } },
+    { default_branch: null },
+  ]) {
+    assert.ok(!eligible({ ...repo, ...patch }, "Org"));
+  }
+});
+
+test("both readers and automation discover projects beyond the first 100", async () => {
+  const first = Array.from({ length: 100 }, (_, n) => ({
+    ...repo,
+    name: "r" + n,
+    full_name: "Org/r" + n,
+  }));
+  const result = await publicProjects(
+    async (url) => Response.json(url.endsWith("&page=2") ? [repo] : first),
+    { org: "Org", exclude: ["r0"] },
+    "Org/r1",
+  );
+  assert.equal(result.length, 99);
+  assert.equal(result.at(-1).name, "Light");
+});
+
+test("one atomic, non-forced update to the scanned branch, with no writes on preview or changed ownership", async () => {
+  const calls = [];
+  const read = async (path) => {
+    if (path.endsWith("/commits/release/stable"))
+      return { sha: "head", commit: { tree: { sha: "base" } } };
+    if (path.endsWith("/git/trees/base?recursive=1")) return tree("README.md");
+    assert.equal(path, "repos/Org/Light");
+    return repo;
+  };
+  const write = async (path, method, value) => {
+    calls.push({ path, method, value });
+    return { sha: "new" + calls.length };
+  };
+  const files = await onboard(repo, read, null);
+  assert.equal(calls.length, 0);
+  await assert.rejects(
+    onboard(
+      repo,
+      async (path) =>
+        path.endsWith("Light") ? { ...repo, private: true } : read(path),
+      write,
+    ),
+  );
+  assert.equal(calls.length, 0);
+  await onboard(repo, read, write);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].value.base_tree, "base");
+  assert.deepEqual(
+    calls[0].value.tree.map((f) => f.path),
+    files,
+  );
+  assert.deepEqual(calls[1].value.parents, ["head"]);
+  assert.deepEqual(calls[2], {
+    method: "PATCH",
+    path: "repos/Org/Light/git/refs/heads/release/stable",
+    value: { sha: "new2", force: false },
+  });
+});

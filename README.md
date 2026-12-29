@@ -40,3 +40,10 @@ To host with Node instead, run `npm ci`, `npm run build`, then `npm start`. Set
 ```bash
 npm test
 ```
+
+## Set up docs in public projects
+
+The [project docs workflow](.github/workflows/site-docs.yml) scans hourly.
+Run `npm run docs:sync` for a read-only report. See [setup and permissions](docs/site/README.md#enable-automatic-writes)
+and the [agent handoff](scripts/site-docs/AGENTS.md). Editors control which
+pages are public in each project's `docs/site/icarus.yml`.

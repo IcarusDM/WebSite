@@ -21,7 +21,8 @@ const slugify = (text) =>
 async function read(get, url) {
   const response = await get(url);
   if (response.status === 404) return null;
-  if (!response.ok) throw Error("GitHub request failed (" + response.status + ")");
+  if (!response.ok)
+    throw Error("GitHub request failed (" + response.status + ")");
   return response.text();
 }
 
@@ -37,9 +38,18 @@ export function readConfig(markdown) {
 async function listRepos(get, org) {
   const query = "/repos?type=public&sort=pushed&per_page=100";
   let text = await read(get, API + "orgs/" + org + query);
+  const isOrg = text !== null;
   text ??= await read(get, API + "users/" + org + query);
   if (!text) throw Error("Unknown GitHub account: " + org);
-  return JSON.parse(text);
+  const repos = JSON.parse(text);
+  // Ask for the next page only when the current one is full.
+  const endpoint = API + (isOrg ? "orgs/" : "users/") + org + query;
+  for (let page = 2; repos.length === 100 * (page - 1); page++) {
+    const next = await read(get, endpoint + "&page=" + page);
+    if (!next) throw Error("Repository list changed during pagination");
+    repos.push(...JSON.parse(next));
+  }
+  return repos;
 }
 
 function readManifest(text) {
@@ -52,7 +62,8 @@ function readManifest(text) {
 }
 
 async function project(get, repo, ref) {
-  const file = (path) => read(get, RAW + repo.full_name + "/" + ref + "/" + path);
+  const file = (path) =>
+    read(get, RAW + repo.full_name + "/" + ref + "/" + path);
   const manifest = readManifest(await file(MANIFEST));
   if (manifest?.hidden) return null;
 
@@ -103,19 +114,27 @@ async function project(get, repo, ref) {
   };
 }
 
-// refs lets a preview read one repository from a branch: {"owner/name": "branch"}.
 // self is this website's own repository, which is never listed.
-export async function loadProjects(get, config, refs = {}, self = "") {
-  const hidden = new Set((config.exclude || []).map((n) => String(n).toLowerCase()));
-  const repos = (await listRepos(get, config.org)).filter(
+export async function publicProjects(get, config, self) {
+  const hidden = new Set(
+    (config.exclude || []).map((n) => String(n).toLowerCase()),
+  );
+  return (await listRepos(get, config.org)).filter(
     // Checked here too, because an authenticated request can see private ones.
     (r) =>
       !r.private &&
+      (!r.visibility || r.visibility === "public") &&
+      !r.disabled &&
       !r.fork &&
       !r.archived &&
       !hidden.has(r.name.toLowerCase()) &&
       r.full_name.toLowerCase() !== self.toLowerCase(),
   );
+}
+
+// refs lets previews read a branch: {"owner/name": "branch"}.
+export async function loadProjects(get, config, refs = {}, self = "") {
+  const repos = await publicProjects(get, config, self);
   const projects = await Promise.all(
     repos.map((r) => project(get, r, refs[r.full_name] || r.default_branch)),
   );

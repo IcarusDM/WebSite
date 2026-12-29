@@ -11,4 +11,6 @@ headline: Software built in the open.
 intro: Projects and documentation from IcarusDM, read straight from GitHub. When a repository changes, this site changes with it.
 # Repository names to keep off the site.
 exclude: []
+# These projects publish normally but require a maintainer to merge new docs.
+reviewDocs: [BeaconDesk]
 ```
