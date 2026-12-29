@@ -6,7 +6,6 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { loadSite, RAW } from "./feed";
 import "@fontsource-variable/inter/index.css";
-import "@fontsource-variable/newsreader/wght.css";
 import "./style.css";
 
 const when = (iso) =>
@@ -77,41 +76,39 @@ function Markdown({ text, project, title }) {
 function Card({ project }) {
   return (
     <article className="card">
-      <div>
-        {project.status && <span className="pill">{project.status}</span>}
+      <div className="card-top">
         <h3>
           <a href={href(project)}>{project.title}</a>
         </h3>
-        <p>{project.tagline}</p>
-        <div className="card-links">
-          <a className="button" href={href(project)}>
-            Read the docs <ArrowRight size={15} />
-          </a>
-          <a href={project.url}>
-            Source <ArrowUpRight size={14} />
-          </a>
-        </div>
+        {project.status && <span className="pill">{project.status}</span>}
       </div>
-      <div className="details">
-        {project.highlights.length > 0 && (
-          <ul>
-            {project.highlights.map((h) => (
-              <li key={h}>
-                <Check size={15} />
-                {h}
-              </li>
-            ))}
-          </ul>
+      <p>{project.tagline}</p>
+      {project.highlights.length > 0 && (
+        <ul>
+          {project.highlights.map((h) => (
+            <li key={h}>
+              <Check size={15} />
+              {h}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="meta">
+        {project.language && <span>{project.language}</span>}
+        {project.stars > 0 && (
+          <span>
+            <Star size={13} /> {project.stars}
+          </span>
         )}
-        <div className="meta">
-          {project.language && <span>{project.language}</span>}
-          {project.stars > 0 && (
-            <span>
-              <Star size={13} /> {project.stars}
-            </span>
-          )}
-          <span>Updated {when(project.pushed)}</span>
-        </div>
+        <span>Updated {when(project.pushed)}</span>
+      </div>
+      <div className="card-links">
+        <a className="button" href={href(project)}>
+          Read the docs <ArrowRight size={15} />
+        </a>
+        <a href={project.url}>
+          Source <ArrowUpRight size={14} />
+        </a>
       </div>
     </article>
   );
@@ -141,20 +138,16 @@ function Home({ site }) {
   return (
     <main>
       <section className="hero">
-        <div className="wrap hero-grid">
-          <div>
-            <h1>{site.config.headline}</h1>
-            <p>{site.config.intro}</p>
-            <div className="hero-links">
-              <a className="button" href="#/projects">
-                Explore projects <ArrowRight size={16} />
-              </a>
-              <a href={"https://github.com/" + site.config.org}>
-                @{site.config.org} <ArrowUpRight size={15} />
-              </a>
-            </div>
-          </div>
-          <img src={artwork("icarus")} alt="" />
+        <img src={artwork("icarus")} alt="" />
+        <h1>{site.config.headline}</h1>
+        <p>{site.config.intro}</p>
+        <div className="hero-links">
+          <a className="button" href="#/projects">
+            Explore projects <ArrowRight size={16} />
+          </a>
+          <a href={"https://github.com/" + site.config.org}>
+            @{site.config.org} <ArrowUpRight size={15} />
+          </a>
         </div>
       </section>
       <Projects site={site} heading="Projects" />
