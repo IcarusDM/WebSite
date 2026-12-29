@@ -1,0 +1,10 @@
+title: Icarus website
+tagline: The site you are reading. It builds itself from public repositories.
+order: 20
+highlights:
+  - Reads public repositories on every visit
+  - Keeps a saved copy for when GitHub is unreachable
+  - Each repository chooses what it shows
+pages:
+  - { title: Overview, file: README.md }
+  - { title: Publishing a project, file: docs/site/README.md }

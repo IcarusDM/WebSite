@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Refreshes the saved copy when other repositories change.
+  schedule:
+    - cron: "17 */6 * * *"
 permissions:
   contents: read
 concurrency:
@@ -24,7 +27,7 @@ jobs:
       - run: npm test
       - run: npm run release
         env:
-          DOC_REPOS: ${{ vars.DOC_REPOS }}
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: icarus

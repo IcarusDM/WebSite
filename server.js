@@ -1,39 +1,30 @@
 import express from "express";
-import { cached, siteContent, projects } from "./github.js";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { loadSite, readConfig } from "./src/feed.js";
+import { cached, githubGet } from "./scripts/github.js";
+
+const repository = process.env.SITE_REPO || "IcarusDM/WebSite";
+const ref = process.env.SITE_REF || "main";
+const local = (name) =>
+  readFile(new URL("./content/" + name, import.meta.url), "utf8");
+const fallback = {
+  config: readConfig(await local("site.md")),
+  about: await local("about.md"),
+  projects: [],
+  repository,
+  ref,
+};
+const site = cached(
+  () => loadSite(githubGet(), repository, ref),
+  fallback,
+  Number(process.env.CONTENT_TTL_SECONDS || 300) * 1000,
+);
 
 const app = express();
 app.disable("x-powered-by");
-const demo = await siteContent(false);
-const site = cached(
-  () => siteContent(),
-  demo,
-  Number(process.env.CONTENT_TTL_SECONDS || 60) * 1000,
-);
-const repos = cached(
-  async () => {
-    const { org } = await site();
-    const entries = await projects(org);
-    return { org, entries };
-  },
-  null,
-  300000,
-);
-
 app.get("/api/site", async (req, res) => {
-  const data = await site();
-  res
-    .set("Cache-Control", "no-store")
-    .json({ ...data, source: data.sha ? "github" : "demo" });
-});
-app.get("/api/projects", async (req, res) => {
-  const current = await site();
-  const data = await repos();
-  res.json(
-    data?.org === current.org && data.entries.length
-      ? data.entries
-      : current.examples,
-  );
+  res.set("Cache-Control", "no-store").json(await site());
 });
 
 if (process.env.npm_lifecycle_event === "dev") {

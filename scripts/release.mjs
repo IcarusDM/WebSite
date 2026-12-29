@@ -1,25 +1,39 @@
 import { build } from "vite";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { siteContent, projects } from "../github.js";
+import { loadSite, RAW } from "../src/feed.js";
+import { githubGet } from "./github.js";
 
-// Read the exact checkout that passed CI. Only other repositories need the API.
-const site = await siteContent(false, true);
-site.source = "github";
+const repository = process.env.SITE_REPO || "IcarusDM/WebSite";
+const ref = process.env.SITE_REF || "main";
+// "owner/name=branch,..." previews another repository's unmerged documents.
+const refs = Object.fromEntries(
+  (process.env.FEED_REFS || "")
+    .split(",")
+    .filter(Boolean)
+    .map((pair) => pair.split("=")),
+);
+// This repository comes from the checkout that passed CI, not from the API.
+const own = RAW + repository + "/";
+const remote = githubGet();
+const get = async (url) => {
+  if (!url.startsWith(own)) return remote(url);
+  const path = url.slice(own.length).split("/").slice(1).join("/");
+  return readFile(path, "utf8").then(
+    (text) => new Response(text),
+    () => new Response("", { status: 404 }),
+  );
+};
+const site = await loadSite(get, repository, ref, refs);
+if (!site.projects.length) throw Error("No public projects found");
 site.sha = execFileSync("git", ["rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();
-const entries = await projects(site.org).catch(() => []);
-const art = {};
-for (const file of await readdir("public")) {
-  if (file.endsWith(".webp")) {
-    art[file.slice(0, -5)] =
-      "data:image/webp;base64," +
-      (await readFile("public/" + file)).toString("base64");
-  }
-}
-for (const p of site.pages)
-  if (p.art && !art[p.art]) throw Error("Unknown art: " + p.art);
+const art = {
+  icarus:
+    "data:image/webp;base64," +
+    (await readFile("public/icarus.webp")).toString("base64"),
+};
 const result = await build({
   build: { write: false, assetsInlineLimit: Infinity, cssCodeSplit: false },
 });
@@ -32,11 +46,7 @@ if (
 )
   throw Error("Expected a single application module");
 const css = files.find((f) => f.fileName.endsWith(".css")).source;
-const snapshot = {
-  site,
-  art,
-  projects: entries.length ? entries : site.examples,
-};
+const snapshot = { site, art };
 const output = [
   "// Icarus release v1",
   "globalThis.icarusRelease=" + JSON.stringify(snapshot) + ";",
@@ -52,8 +62,8 @@ await writeFile("dist/live/workspace.js", output);
 console.log(
   "Icarus release",
   site.sha,
-  site.pages.length,
-  "pages",
+  site.projects.length,
+  "projects",
   output.length,
   "bytes",
 );
