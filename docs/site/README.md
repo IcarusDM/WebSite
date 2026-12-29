@@ -61,6 +61,11 @@ from the new head on the next scan. No history is forced.
 
 ### Controls
 
+- `docsBranches` in [site settings](../../content/site.md) maps exact repository
+  names to setup branches. For example, `3Dmaker: Alpha` sends the starter
+  files to Alpha. A missing branch fails the scan for that project. Visitors
+  see the default branch's README until the approved docs reach that branch.
+
 - `exclude` in [site settings](../../content/site.md) keeps a repository off
   the site and out of the scan. A project can also set `hidden: true` in
   its manifest for the same effect.

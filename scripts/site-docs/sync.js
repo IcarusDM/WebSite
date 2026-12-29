@@ -47,12 +47,15 @@ export function eligible(repo, owner) {
   );
 }
 
-export async function onboard(repo, read, write) {
+export async function onboard(repo, read, write, target = repo.default_branch) {
   const root = "repos/" + repo.full_name;
-  const branch = repo.default_branch
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
+  if (
+    typeof target !== "string" ||
+    !target ||
+    target.split("/").some((s) => !s || s === "." || s === "..")
+  )
+    throw Error("Invalid documentation branch");
+  const branch = target.split("/").map(encodeURIComponent).join("/");
   const base = await read(root + "/commits/" + branch);
   if (!base) return []; // Empty repository. Its first push will initialize the branch.
   const tree = await read(
@@ -142,7 +145,8 @@ async function main() {
     }
     try {
       const manual = review.has(repo.name.toLowerCase());
-      const paths = await onboard(repo, read, manual ? null : write);
+      const target = config.docsBranches?.[repo.name] ?? repo.default_branch;
+      const paths = await onboard(repo, read, manual ? null : write, target);
       if (manual && paths.length) {
         reviews++;
         console.log(repo.full_name, "review required:", paths.join(", "));
@@ -150,7 +154,7 @@ async function main() {
       }
       if (paths.length) changes++;
       console.log(
-        repo.full_name,
+        repo.full_name + "@" + target,
         paths.length
           ? (apply ? "added" : "would add") + " " + paths.join(", ")
           : "no additions",

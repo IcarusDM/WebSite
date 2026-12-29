@@ -148,3 +148,38 @@ test("one atomic, non-forced update to the scanned branch, with no writes on pre
     value: { sha: "new2", force: false },
   });
 });
+
+test("a docs branch uses its own base tree and ref while the release branch stays the default", async () => {
+  const calls = [];
+  const read = async (path) => {
+    if (path.endsWith("/commits/Alpha"))
+      return { sha: "alpha", commit: { tree: { sha: "base" } } };
+    if (path.endsWith("/git/trees/base?recursive=1"))
+      return tree("README.md", "AGENTS.md", "CLAUDE.md");
+    assert.equal(path, "repos/Org/Light");
+    return repo;
+  };
+  const write = async (path, method, value) => {
+    calls.push({ path, method, value });
+    return { sha: "created" };
+  };
+  const additions = await onboard(repo, read, write, "Alpha");
+  assert.ok(additions.includes(MANIFEST));
+  assert.ok(!additions.includes("AGENTS.md"));
+  assert.deepEqual(calls[1].value.parents, ["alpha"]);
+  assert.equal(calls[2].path, "repos/Org/Light/git/refs/heads/Alpha");
+  assert.equal(calls[2].value.force, false);
+  await assert.rejects(onboard(repo, read, write, "../main"));
+  await assert.rejects(
+    onboard(
+      repo,
+      async () => {
+        throw Error("404");
+      },
+      write,
+      "missing",
+    ),
+    /404/,
+  );
+  assert.equal(calls.length, 3);
+});
