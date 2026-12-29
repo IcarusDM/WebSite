@@ -1,6 +1,6 @@
 [Open chat](/chat) and select a model using the menu below the prompt.
 
-## Send your first message
+## Send your first chat message
 
 Choose **Write code** or enter a question and press Enter. Use Shift + Enter to add a line break.
 
