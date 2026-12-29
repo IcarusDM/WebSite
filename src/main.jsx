@@ -6,6 +6,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { loadSite, RAW } from "./feed";
 import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/newsreader/wght.css";
 import "./style.css";
 
 const when = (iso) =>
