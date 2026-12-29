@@ -1,3 +1,4 @@
+import { artwork, release } from "./release";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -32,7 +33,7 @@ function Github() {
 function Brand({ site }) {
   return (
     <a href="/" className="brand">
-      <img src="/icarus.webp" alt="" />
+      <img src={artwork("icarus")} alt="" />
       {site.brand}
     </a>
   );
@@ -87,11 +88,7 @@ function Header({ site, profile }) {
                       <>
                         {site.products.map((p) => (
                           <a key={p.slug} href={"/" + p.slug}>
-                            <img
-                              src={"/" + p.art + ".webp"}
-                              width="30"
-                              alt=""
-                            />
+                            <img src={artwork(p.art)} width="30" alt="" />
                             {p.title}
                           </a>
                         ))}
@@ -211,7 +208,7 @@ function Catalog({ site, home = false }) {
       <div className="grid">
         {site.products.slice(0, home ? 3 : undefined).map((p) => (
           <a href={"/" + p.slug} key={p.slug} className={"card " + p.art}>
-            <img alt="" src={"/" + p.art + ".webp"} />
+            <img alt="" src={artwork(p.art)} />
             <div>
               <h3>
                 {p.title}
@@ -228,6 +225,10 @@ function Catalog({ site, home = false }) {
 function Projects({ site }) {
   const [entries, setEntries] = useState([]);
   useEffect(() => {
+    if (release) {
+      setEntries(release.projects);
+      return;
+    }
     fetch("/api/projects")
       .then((r) => r.json())
       .then(setEntries)
@@ -312,7 +313,7 @@ function Article({ site, page }) {
           {page.art ? site.productsTitle : site.brand}
         </a>
         {page.art && (
-          <img className="illustration" src={"/" + page.art + ".webp"} alt="" />
+          <img className="illustration" src={artwork(page.art)} alt="" />
         )}
         <h1>{page.title}</h1>
         <div dangerouslySetInnerHTML={{ __html: template.innerHTML }} />
@@ -330,7 +331,7 @@ function SignIn({ profile, save }) {
           if (name) save(name);
         }}
       >
-        <img src="/icarus.webp" width="64" alt="" />
+        <img src={artwork("icarus")} width="64" alt="" />
         <h1>{profile ? "Your profile" : "Sign in"}</h1>
         <p>
           Demo profile saved on this device. Chats are shared within this
@@ -412,6 +413,7 @@ function App({ site }) {
   const [slug, id] = path.split("/").slice(1);
   const page = site.pages.find((p) => p.slug === slug);
   useEffect(() => {
+    window.icarusReady?.();
     document.title = [page?.title || slug, site.brand]
       .filter(Boolean)
       .join(" · ");
@@ -434,7 +436,7 @@ function App({ site }) {
         <main>
           <section className="hero">
             <Waves />
-            <img className="emblem" src="/icarus.webp" alt="" />
+            <img className="emblem" src={artwork("icarus")} alt="" />
             <h1>{site.heading}</h1>
             <p>{site.subtitle}</p>
             <Composer site={site} landing send={(m) => update(threads, m)} />
@@ -475,7 +477,11 @@ function App({ site }) {
             </a>
           ))}
           <small title={site.sha}>
-            {site.source === "github" ? "GitHub synced" : "Demo content"}
+            {globalThis.icarusBackup
+              ? "Saved copy"
+              : site.source === "github"
+                ? "GitHub synced"
+                : "Demo content"}
           </small>
         </footer>
       )}
@@ -483,8 +489,10 @@ function App({ site }) {
   );
 }
 const root = createRoot(document.getElementById("root"));
-fetch("/api/site")
-  .then((r) => r.json())
+const content = release
+  ? Promise.resolve(release.site)
+  : fetch("/api/site").then((r) => r.json());
+content
   .then((site) => {
     site.products = site.pages.filter((p) => p.art);
     root.render(<App site={site} />);

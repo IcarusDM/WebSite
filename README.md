@@ -55,3 +55,11 @@ SITE_REPO defaults to IcarusDM/WebSite and SITE_REF to main. On a visit after CO
 GET /api/projects checks the configured organization's public repositories every five minutes and excludes private repositories, forks and archives. Empty results or API failures use the example entries. Change org, the navigation URLs and the footer links together when rebranding.
 
 Run `npm test` for connector and fallback checks.
+
+## ChatGPT Site publishing
+
+Push to main to publish. The [Icarus workflow](.github/workflows/icarus.yml) tests the checkout, bundles the React app, fonts, illustrations, public projects and every linked Markdown page, then writes workspace.js to the generated site-build branch. Changes to the app and Markdown travel together. Keep site-build reserved for the workflow. The live loader fetches the latest successful build on page load. GitHub caching can take several minutes to clear. Reload an open tab to see changes. The synced footer exposes the source SHA in its title.
+
+Run npm run release to produce dist/live/workspace.js locally. A missing local page fails publication. A build failure leaves the previous branch intact. If GitHub is unreachable, the hosted loader has a bundled snapshot. No credentials are shipped to visitors.
+
+Use the DOC_REPOS repository Actions variable to allowlist other public docs repositories. Changes in those repositories require running Publish Icarus manually or pushing to main here. Only include public documents. The build job has read access and the publish job writes just the compiled artifact. Treat main as production code, since its application JavaScript runs for visitors.

@@ -81,8 +81,8 @@ async function remoteFile(repo, ref, path, token) {
   );
 }
 
-export async function siteContent(remote = true) {
-  const token = remote ? await credentials() : null;
+export async function siteContent(remote = true, publishing = false) {
+  const token = remote || publishing ? await credentials() : null;
   const local = (file) =>
     readFile(new URL("./content/" + file, import.meta.url), "utf8");
   const revisions = new Map();
@@ -147,7 +147,7 @@ export async function siteContent(remote = true) {
       const repo = page.repo || repository;
       const ref = page.ref || (page.repo ? "main" : branch);
       let body;
-      if (remote) {
+      if (remote || (publishing && page.repo && page.repo !== repository)) {
         body = await remoteFile(
           repo,
           await revision(repo, ref),
@@ -158,11 +158,17 @@ export async function siteContent(remote = true) {
         try {
           if (page.fallback && !/^[\w.-]+\.md$/.test(page.fallback))
             throw Error("Invalid fallback");
-          body = await local(
-            page.fallback || page.file.replace(/^content\//, ""),
-          );
+          if (publishing && !page.file.startsWith("content/")) {
+            body = await readFile(
+              new URL("./" + page.file, import.meta.url),
+              "utf8",
+            );
+          } else
+            body = await local(
+              page.fallback || page.file.replace(/^content\//, ""),
+            );
         } catch (error) {
-          if (error.code !== "ENOENT") throw error;
+          if (publishing || error.code !== "ENOENT") throw error;
           body =
             "This page is available when GitHub reconnects. [Back home](/)";
         }

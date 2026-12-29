@@ -1,3 +1,4 @@
+import { artwork } from "./release";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Plus,
@@ -19,7 +20,7 @@ function ModelIcon({ model }) {
   if (model.includes("Claude")) return <span className="claude">✳</span>;
   if (model.includes("Gemini")) return <span className="gemini">✦</span>;
   if (!model.includes("GPT"))
-    return <img src="/icarus.webp" width="18" alt="" />;
+    return <img src={artwork("icarus")} width="18" alt="" />;
   return (
     <svg
       viewBox="0 0 32 32"
@@ -263,7 +264,7 @@ export function Chat({ site, threads, id, update, go }) {
         <div className="messages" ref={scroll}>
           {!current && (
             <div className="empty">
-              <img src="/icarus.webp" alt="" />
+              <img src={artwork("icarus")} alt="" />
               <h1>{site.heading}</h1>
             </div>
           )}
@@ -279,7 +280,7 @@ export function Chat({ site, threads, id, update, go }) {
                 {m.prompt}
               </div>
               <h4>
-                <img src="/icarus.webp" alt="" />
+                <img src={artwork("icarus")} alt="" />
                 {site.brand} · {m.model}
               </h4>
               {m.reply}
