@@ -6,4 +6,4 @@ Every project page is a Markdown file that lives next to the code it describes. 
 
 ## What is shown
 
-Public repositories only. Forks and archived repositories are left out. A repository chooses what to show with a small file at `docs/site/icarus.yml`; without one, its README is shown.
+Public repositories only. Forks, archived repositories and the website's own code are left out. A repository chooses what to show with a small file at `docs/site/icarus.yml`; without one, its README is shown.

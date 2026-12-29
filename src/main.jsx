@@ -76,39 +76,41 @@ function Markdown({ text, project, title }) {
 function Card({ project }) {
   return (
     <article className="card">
-      <div className="card-top">
+      <div>
+        {project.status && <span className="pill">{project.status}</span>}
         <h3>
           <a href={href(project)}>{project.title}</a>
         </h3>
-        {project.status && <span className="pill">{project.status}</span>}
+        <p>{project.tagline}</p>
+        <div className="card-links">
+          <a className="button" href={href(project)}>
+            Read the docs <ArrowRight size={15} />
+          </a>
+          <a href={project.url}>
+            Source <ArrowUpRight size={14} />
+          </a>
+        </div>
       </div>
-      <p>{project.tagline}</p>
-      {project.highlights.length > 0 && (
-        <ul>
-          {project.highlights.map((h) => (
-            <li key={h}>
-              <Check size={15} />
-              {h}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="meta">
-        {project.language && <span>{project.language}</span>}
-        {project.stars > 0 && (
-          <span>
-            <Star size={13} /> {project.stars}
-          </span>
+      <div className="details">
+        {project.highlights.length > 0 && (
+          <ul>
+            {project.highlights.map((h) => (
+              <li key={h}>
+                <Check size={15} />
+                {h}
+              </li>
+            ))}
+          </ul>
         )}
-        <span>Updated {when(project.pushed)}</span>
-      </div>
-      <div className="card-links">
-        <a className="button" href={href(project)}>
-          Read the docs <ArrowRight size={15} />
-        </a>
-        <a href={project.url}>
-          Source <ArrowUpRight size={14} />
-        </a>
+        <div className="meta">
+          {project.language && <span>{project.language}</span>}
+          {project.stars > 0 && (
+            <span>
+              <Star size={13} /> {project.stars}
+            </span>
+          )}
+          <span>Updated {when(project.pushed)}</span>
+        </div>
       </div>
     </article>
   );
@@ -138,16 +140,20 @@ function Home({ site }) {
   return (
     <main>
       <section className="hero">
-        <img src={artwork("icarus")} alt="" />
-        <h1>{site.config.headline}</h1>
-        <p>{site.config.intro}</p>
-        <div className="hero-links">
-          <a className="button" href="#/projects">
-            Explore projects <ArrowRight size={16} />
-          </a>
-          <a href={"https://github.com/" + site.config.org}>
-            @{site.config.org} <ArrowUpRight size={15} />
-          </a>
+        <div className="wrap hero-grid">
+          <div>
+            <h1>{site.config.headline}</h1>
+            <p>{site.config.intro}</p>
+            <div className="hero-links">
+              <a className="button" href="#/projects">
+                Explore projects <ArrowRight size={16} />
+              </a>
+              <a href={"https://github.com/" + site.config.org}>
+                @{site.config.org} <ArrowUpRight size={15} />
+              </a>
+            </div>
+          </div>
+          <img src={artwork("icarus")} alt="" />
         </div>
       </section>
       <Projects site={site} heading="Projects" />

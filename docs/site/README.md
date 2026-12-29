@@ -1,7 +1,7 @@
 # How the site pulls repositories
 
 The site lists every public repository of the account named in
-[content/site.md](../../content/site.md), skipping forks and archives.
+[content/site.md](../../content/site.md), skipping forks and archives. The website's own repository is never listed.
 
 ## Direct what a repository shows
 

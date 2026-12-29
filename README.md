@@ -1,7 +1,7 @@
 # Icarus
 
-The website for IcarusDM. It lists the account's public repositories and shows
-their documentation, read from GitHub on each visit.
+The website for IcarusDM. It lists the account's public repositories, apart from
+this one, and shows their documentation, read from GitHub on each visit.
 
 ## Run locally
 

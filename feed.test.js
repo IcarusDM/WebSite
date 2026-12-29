@@ -44,6 +44,18 @@ test("private, forked, archived, excluded and hidden repositories stay off", asy
     ["shown"],
   );
 });
+test("the website's own repository is never listed", async () => {
+  const projects = await loadProjects(
+    fake([repo("Site"), repo("app")], {}),
+    { org: "Acme" },
+    {},
+    "acme/site",
+  );
+  assert.deepEqual(
+    projects.map((p) => p.name),
+    ["app"],
+  );
+});
 test("a manifest chooses pages and order, and unsafe paths are dropped", async () => {
   const manifest = [
     "title: Tool",

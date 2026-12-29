@@ -104,12 +104,17 @@ async function project(get, repo, ref) {
 }
 
 // refs lets a preview read one repository from a branch: {"owner/name": "branch"}.
-export async function loadProjects(get, config, refs = {}) {
+// self is this website's own repository, which is never listed.
+export async function loadProjects(get, config, refs = {}, self = "") {
   const hidden = new Set((config.exclude || []).map((n) => String(n).toLowerCase()));
   const repos = (await listRepos(get, config.org)).filter(
     // Checked here too, because an authenticated request can see private ones.
     (r) =>
-      !r.private && !r.fork && !r.archived && !hidden.has(r.name.toLowerCase()),
+      !r.private &&
+      !r.fork &&
+      !r.archived &&
+      !hidden.has(r.name.toLowerCase()) &&
+      r.full_name.toLowerCase() !== self.toLowerCase(),
   );
   const projects = await Promise.all(
     repos.map((r) => project(get, r, refs[r.full_name] || r.default_branch)),
@@ -124,7 +129,7 @@ export async function loadSite(get, repository, ref, refs = {}) {
   const config = readConfig(await read(get, base + "content/site.md"));
   const [about, projects] = await Promise.all([
     read(get, base + "content/about.md"),
-    loadProjects(get, config, refs),
+    loadProjects(get, config, refs, repository),
   ]);
   return { config, about: about || "", projects, repository, ref };
 }
