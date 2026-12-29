@@ -34,7 +34,9 @@ edit, give the maintainer the exact file and proposed wording.
    handoff, name the pages changed, evidence checked and anything unverified.
    If the change has no public impact, say why in your handoff.
 
-The site reads the default branch automatically. Anyone can read what you
+Private repositories stay off the public site. Preserve the hidden setting
+unless publication has been approved. The site reads the default branch of
+public projects automatically. Anyone can read what you
 publish. Use fictional examples. Keep keys, private URLs, user records, device
 identifiers, coordinates, logs and internal conversations out of the feed.
 Never invent capabilities, measurements, release dates or test results.

@@ -1,4 +1,7 @@
-# Public project documentation
+# Project documentation
+
+Private projects keep their docs on GitHub. Keep the manifest hidden until
+the project becomes public and its pages have been reviewed for release.
 
 Edit [icarus.yml](icarus.yml) to change the project card and choose the Markdown
 pages visitors see. An existing public guide can be listed directly:

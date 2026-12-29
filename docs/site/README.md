@@ -33,11 +33,24 @@ API requests an hour; the site uses one per visit.
 
 ## Automatic onboarding
 
-[Set up project docs](../../.github/workflows/site-docs.yml) scans hourly and
-can be run manually from Actions. The scanner and site use the same public
-repository list and exclusions. Empty repositories become eligible after
-their first commit. The scanner creates one commit per project containing
-only missing files. Run `npm run docs:sync` to preview the plan locally.
+[Set up project docs](../../.github/workflows/site-docs.yml) writes missing files
+directly to `main` on public and private projects, including those with a
+different default branch. An empty repository receives a first file on main
+to initialize it, then the remaining starters in a second commit. Pull this
+initial commit before pushing local work into an empty repo. For projects with
+existing commits, the scanner makes one non-forced commit based on main. If
+only another branch exists, push main first. Repository rules still apply.
+
+The job accepts a numeric repository ID from an event or manual dispatch.
+A scheduled full scan runs every five minutes as a fallback. GitHub may queue
+or delay runs. Local preview: `npm run docs:sync`. Only projects accessible to
+the scanner token are visible to the job. The scanner reads the GitHub org
+inventory directly. The website continues to request public projects only.
+
+Private projects start with `hidden: true` and a minimal overview. Their
+README and description stay out of generated pages. To publish later, make
+the repository public and review its manifest before removing the hidden
+setting. The public action report omits private repository names.
 
 - `docs/site/icarus.yml` lists the overview and preserves the existing README
   fallback as a page. The [starter](../../scripts/site-docs/plan.js) uses
@@ -67,15 +80,13 @@ from the new head on the next scan. No history is forced.
   see the default branch's README until the approved docs reach that branch.
 
 - `exclude` in [site settings](../../content/site.md) keeps a repository off
-  the site and out of the scan. A project can also set `hidden: true` in
-  its manifest for the same effect.
+  the site and out of the scan. In a public project `hidden: true` does the same.
 - A root `.no-icarus-docs` file disables setup only. Add it before removing
   generated files that should stay removed.
-- Add a name to `reviewDocs` to list missing files in the run summary
-  without committing. BeaconDesk requires owner review.
-- Public repositories with malformed manifests, path collisions or truncated
-  trees are reported for manual review. Private repositories, forks, archives
-  and the website itself are skipped.
+- For projects with owner-only merge rules, use `reviewDocs` to report
+  missing files without committing.
+- Repositories with malformed manifests, path collisions or incomplete trees
+  require manual review. Forks, archives and the website itself are skipped.
 
 ### Enable automatic writes
 

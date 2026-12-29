@@ -12,7 +12,7 @@ intro: Projects and documentation from IcarusDM, read straight from GitHub. When
 # Repository names to keep off the site.
 exclude: []
 # These projects publish normally but require a maintainer to merge new docs.
-reviewDocs: [BeaconDesk]
+reviewDocs: [BeaconDesk, HQ]
 # Write the starter docs on each project's working branch. Visitors read releases.
 docsBranches:
   3Dmaker: Alpha

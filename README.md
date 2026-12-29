@@ -43,7 +43,7 @@ npm test
 
 ## Set up docs in public projects
 
-The [project docs workflow](.github/workflows/site-docs.yml) scans hourly.
+The [project docs workflow](.github/workflows/site-docs.yml) checks public and private projects every five minutes and accepts event dispatches.
 Run `npm run docs:sync` for a read-only report. See [setup and permissions](docs/site/README.md#enable-automatic-writes)
 and the [agent handoff](scripts/site-docs/AGENTS.md). Editors control which
 pages are public in each project's `docs/site/icarus.yml`.

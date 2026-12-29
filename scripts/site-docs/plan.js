@@ -38,7 +38,8 @@ export function plan(repo, tree, manifestText) {
     const manifest = parse(manifestText, { maxAliasCount: 0 });
     if (!manifest || typeof manifest !== "object" || Array.isArray(manifest))
       throw Error("Check existing manifest");
-    if (manifest.hidden) return {};
+    // A private starter is hidden from publication but still gets its agent guide.
+    if (manifest.hidden && !repo.private) return {};
     // Never extend an editor's list of public pages by guessing their intent.
     if (manifest.pages?.some((p) => p?.file === overview)) {
       add(overview, starter(repo));
@@ -51,11 +52,18 @@ export function plan(repo, tree, manifestText) {
         paths.get(name.toLowerCase())?.path === name &&
         paths.get(name.toLowerCase()).mode === "100644",
     );
-    if (readme) pages.push({ title: "Readme", file: readme });
+    if (!repo.private && readme) pages.push({ title: "Readme", file: readme });
     const intro = { title: "Overview", file: overview };
     if (readme && !repo.description && !paths.has(overview)) pages.push(intro);
     else pages.unshift(intro);
-    add(MANIFEST, stringify({ title: repo.name, pages }));
+    add(
+      MANIFEST,
+      stringify({
+        title: repo.name,
+        ...(repo.private ? { hidden: true } : {}),
+        pages,
+      }),
+    );
     add(overview, starter(repo));
   }
   add("docs/site/README.md", guide);
@@ -69,11 +77,14 @@ export function plan(repo, tree, manifestText) {
 function starter(repo) {
   const escape = (text) =>
     text.replace(/([\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])/g, "\\$1");
-  const description = repo.description?.trim().replace(/\s+/g, " ");
+  const description = repo.private
+    ? ""
+    : repo.description?.trim().replace(/\s+/g, " ");
   const summary = description ? escape(description) + "\n\n" : "";
-  const language = repo.language
-    ? "Primary language: " + escape(repo.language) + ".\n\n"
-    : "";
+  const language =
+    !repo.private && repo.language
+      ? "Primary language: " + escape(repo.language) + ".\n\n"
+      : "";
   return (
     "# " +
     repo.name +

@@ -1,9 +1,13 @@
 name: Set up project docs
 on:
   schedule:
-    - cron: "37 * * * *"
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
     inputs:
+      repository_id:
+        description: "Numeric repository ID from an organization event. Leave empty to scan all."
+        type: string
+        required: false
       preview:
         description: "Preview missing files without committing"
         type: boolean
@@ -18,7 +22,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: icarus-project-docs
+  group: icarus-project-docs-${{ inputs.repository_id || 'all' }}-${{ github.event_name == 'push' || inputs.preview }}
   cancel-in-progress: false
 
 jobs:
@@ -36,12 +40,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
-      - name: Scan public projects and create missing files
+      - name: Scan organization projects and create missing files
         # An explicit bash shell enables pipefail, so tee cannot hide a failed scan.
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ICARUS_DOCS_TOKEN: ${{ secrets.ICARUS_DOCS_TOKEN }}
+          DOCS_REPO_ID: ${{ inputs.repository_id }}
           PREVIEW: ${{ github.event_name == 'push' || inputs.preview }}
         run: |
           if [[ "$PREVIEW" == true || -z "$ICARUS_DOCS_TOKEN" ]]; then
