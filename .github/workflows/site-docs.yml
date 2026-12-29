@@ -37,6 +37,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - name: Scan public projects and create missing files
+        # An explicit bash shell enables pipefail, so tee cannot hide a failed scan.
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ICARUS_DOCS_TOKEN: ${{ secrets.ICARUS_DOCS_TOKEN }}
@@ -44,8 +46,8 @@ jobs:
         run: |
           if [[ "$PREVIEW" == true || -z "$ICARUS_DOCS_TOKEN" ]]; then
             echo "Read-only preview" >> "$GITHUB_STEP_SUMMARY"
-            node scripts/site-docs/sync.js | tee -a "$GITHUB_STEP_SUMMARY"
+            node scripts/site-docs/sync.js 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "Automatic documentation setup" >> "$GITHUB_STEP_SUMMARY"
-            node scripts/site-docs/sync.js --apply | tee -a "$GITHUB_STEP_SUMMARY"
+            node scripts/site-docs/sync.js --apply 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           fi
