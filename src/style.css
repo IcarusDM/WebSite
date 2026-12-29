@@ -1,25 +1,14 @@
 :root {
-  color-scheme: light dark;
-  --bg: #fbfaf8;
+  color-scheme: light;
+  --bg: #ffffff;
   --panel: #ffffff;
   --ink: #17151f;
   --soft: #5d5a6b;
-  --line: #e6e3ec;
+  --line: #e9e6f4;
   --accent: #5530e0;
-  --glow: #ffb35c;
+  --tint: #f5f2ff;
   font-family: "Inter Variable", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e0c17;
-    --panel: #17142a;
-    --ink: #f1effa;
-    --soft: #aba6c0;
-    --line: #2b2743;
-    --accent: #a996ff;
-    --glow: #ff9b3d;
-  }
 }
 * {
   box-sizing: border-box;
@@ -56,7 +45,10 @@ svg {
   margin-inline: auto;
 }
 header {
-  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+  padding-top: 12px;
 }
 .bar {
   display: flex;
@@ -64,7 +56,13 @@ header {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  min-height: 68px;
+  min-height: 60px;
+  padding: 8px 22px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 34px #3a228014;
 }
 .brand {
   display: flex;
@@ -86,35 +84,52 @@ header nav a {
   color: var(--soft);
 }
 .hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   text-align: center;
-  padding: clamp(56px, 10vh, 110px) 20px 72px;
-  background:
-    radial-gradient(
-      60% 55% at 50% 0%,
-      color-mix(in srgb, var(--glow) 24%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      45% 60% at 15% 70%,
-      color-mix(in srgb, var(--accent) 14%, transparent),
-      transparent
-    );
+  margin-top: 22px;
+  padding: clamp(64px, 11vh, 120px) 20px;
+  border-radius: 32px;
+  background: linear-gradient(160deg, #f8f6ff, #ece6ff);
 }
-.hero img {
-  width: 92px;
-  margin-bottom: 22px;
+.hero > img {
+  position: absolute;
+  z-index: -1;
+  width: min(760px, 130%);
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  opacity: 0.13;
+  animation: turn 90s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero > img {
+    animation: none;
+  }
 }
 .hero h1 {
-  font-size: clamp(36px, 6vw, 64px);
-  max-width: 16ch;
-  text-wrap: balance;
+  font-size: clamp(40px, 7.4vw, 80px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  max-width: 13ch;
   margin-inline: auto;
+  text-wrap: balance;
+  color: transparent;
+  background: linear-gradient(100deg, #17151f 30%, #5530e0 75%, #8c6bff);
+  background-clip: text;
+  padding-bottom: 0.08em;
 }
 .hero p {
   color: var(--soft);
   font-size: 18px;
   max-width: 54ch;
-  margin: 20px auto 30px;
+  margin: 18px auto 30px;
 }
 .hero-links,
 .card-links {
@@ -126,16 +141,17 @@ header nav a {
 }
 .button {
   display: inline-block;
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: 10px;
-  padding: 10px 17px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 99px;
+  padding: 11px 21px;
   font-size: 14px;
   font-weight: 600;
+  box-shadow: 0 8px 20px #5530e03d;
 }
 .button:hover {
   text-decoration: none;
-  opacity: 0.86;
+  filter: brightness(1.12);
 }
 .section {
   padding-top: 48px;
@@ -145,59 +161,47 @@ header nav a {
 .top {
   padding-top: 0;
 }
-.grid {
+.stack {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 18px;
+  gap: 40px;
 }
-.card {
-  background: var(--panel);
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.tile {
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 26px;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 10px 30px #3a22800d;
+}
+.lead {
+  padding: clamp(24px, 4vw, 40px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  align-items: flex-start;
+  background: linear-gradient(150deg, #fff 35%, #f1ecff);
 }
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  flex-wrap: wrap;
-  gap: 10px;
+.lead h3 {
+  font-size: clamp(32px, 4vw, 44px);
+  margin: 14px 0 12px;
 }
-.card h3 {
-  font-size: 22px;
-}
-.card h3 a {
+.lead h3 a {
   color: var(--ink);
 }
-.card p {
-  margin: 0;
+.lead p {
   color: var(--soft);
-}
-.card ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  font-size: 14px;
-}
-.card li {
-  display: flex;
-  gap: 9px;
-  padding: 3px 0;
-}
-.card li svg {
-  flex: none;
-  margin-top: 4px;
-  color: var(--accent);
+  font-size: 17px;
+  margin: 0 0 26px;
 }
 .pill {
-  border: 1px solid var(--line);
+  background: var(--tint);
+  color: var(--accent);
   border-radius: 99px;
-  padding: 2px 11px;
+  padding: 4px 13px;
   font-size: 12px;
-  color: var(--soft);
+  font-weight: 600;
 }
 .meta {
   display: flex;
@@ -206,11 +210,48 @@ header nav a {
   font-size: 12px;
   color: var(--soft);
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 28px;
 }
-.card-links {
-  justify-content: flex-start;
+.features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.features li {
+  padding: 22px;
+  font-size: 15px;
+  font-weight: 540;
+  line-height: 1.45;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.jump {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 22px;
   font-size: 14px;
+}
+.jump strong {
+  margin-right: 8px;
+}
+.jump a {
+  background: var(--tint);
+  border-radius: 99px;
+  padding: 6px 14px;
 }
 .docs {
   display: grid;
@@ -221,7 +262,7 @@ header nav a {
 aside {
   align-self: start;
   position: sticky;
-  top: 24px;
+  top: 100px;
   font-size: 14px;
 }
 aside nav {
@@ -337,6 +378,15 @@ footer .wrap {
   background: var(--glow);
 }
 @media (max-width: 720px) {
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar {
+    border-radius: 22px;
+  }
+  header {
+    position: static;
+  }
   .docs {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -347,5 +397,10 @@ footer .wrap {
   aside nav {
     flex-direction: row;
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 420px) {
+  .features {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

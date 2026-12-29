@@ -75,41 +75,54 @@ function Markdown({ text, project, title }) {
 
 function Card({ project }) {
   return (
-    <article className="card">
-      <div className="card-top">
+    <article className="bento">
+      <div className="tile lead">
+        {project.status && <span className="pill">{project.status}</span>}
         <h3>
           <a href={href(project)}>{project.title}</a>
         </h3>
-        {project.status && <span className="pill">{project.status}</span>}
+        <p>{project.tagline}</p>
+        <div className="card-links">
+          <a className="button" href={href(project)}>
+            Read the docs <ArrowRight size={15} />
+          </a>
+          <a href={project.url}>
+            Source <ArrowUpRight size={14} />
+          </a>
+        </div>
+        <div className="meta">
+          {project.language && <span>{project.language}</span>}
+          {project.stars > 0 && (
+            <span>
+              <Star size={13} /> {project.stars}
+            </span>
+          )}
+          <span>Updated {when(project.pushed)}</span>
+        </div>
       </div>
-      <p>{project.tagline}</p>
       {project.highlights.length > 0 && (
-        <ul>
+        <ul className="features">
           {project.highlights.map((h) => (
-            <li key={h}>
-              <Check size={15} />
+            <li className="tile" key={h}>
+              <span className="tick">
+                <Check size={15} />
+              </span>
               {h}
             </li>
           ))}
         </ul>
       )}
-      <div className="meta">
-        {project.language && <span>{project.language}</span>}
-        {project.stars > 0 && (
-          <span>
-            <Star size={13} /> {project.stars}
-          </span>
-        )}
-        <span>Updated {when(project.pushed)}</span>
-      </div>
-      <div className="card-links">
-        <a className="button" href={href(project)}>
-          Read the docs <ArrowRight size={15} />
-        </a>
-        <a href={project.url}>
-          Source <ArrowUpRight size={14} />
-        </a>
-      </div>
+      {project.pages.length > 0 && (
+        <nav className="tile jump" aria-label={project.title + " documents"}>
+          <strong>Jump to a document</strong>
+          {project.pages.map((p) => (
+            <a key={p.slug} href={href(project, p)}>
+              {p.title}
+              <ArrowUpRight size={13} />
+            </a>
+          ))}
+        </nav>
+      )}
     </article>
   );
 }
@@ -119,7 +132,7 @@ function Projects({ site, heading }) {
     <section className="wrap" id="projects">
       <h2 className="section">{heading}</h2>
       {site.projects.length ? (
-        <div className="grid">
+        <div className="stack">
           {site.projects.map((p) => (
             <Card key={p.slug} project={p} />
           ))}
@@ -137,7 +150,7 @@ function Projects({ site, heading }) {
 function Home({ site }) {
   return (
     <main>
-      <section className="hero">
+      <section className="wrap hero">
         <img src={artwork("icarus")} alt="" />
         <h1>{site.config.headline}</h1>
         <p>{site.config.intro}</p>
